@@ -1,0 +1,74 @@
+<div class="card">
+  <div class="card-header">
+    Donor Management
+    <button class="btn btn-success btn-sm float-right" onclick="openAddDonorModal()">Add New Donor</button>
+  </div>
+  <div class="card-body">
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>Donor ID</th>
+          <th>Name</th>
+          <th>District</th>
+          <th>Village/Town</th>
+          <th>Phone No</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="donorsTableBody">
+        <!-- Donors list will be populated here -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add/Edit Donor Modal -->
+<div class="modal fade" id="donorModal" tabindex="-1" role="dialog" aria-labelledby="donorModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="donorModalLabel">Add Donor</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="donorForm">
+          <input type="hidden" id="formDonorId">
+          <div class="form-group">
+            <label for="donorName">Name</label>
+            <input type="text" class="form-control" id="donorName" required>
+          </div>
+          <div class="form-group">
+            <label for="areaCode">Area Code</label>
+            <input type="text" class="form-control" id="areaCode">
+          </div>
+          <div class="form-group">
+            <label for="district">District</label>
+            <input type="text" class="form-control" id="district">
+          </div>
+          <div class="form-group">
+            <label for="villageTown">Village/Town</label>
+            <input type="text" class="form-control" id="villageTown">
+          </div>
+          <div class="form-group">
+            <label for="phoneNo">Phone No</label>
+            <input type="text" class="form-control" id="phoneNo">
+          </div>
+           <div class="form-group">
+            <label for="whatsappNo">WhatsApp No</label>
+            <input type="text" class="form-control" id="whatsappNo">
+          </div>
+           <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" class="form-control" id="email">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary" onclick="saveDonor()">Save Donor</button>
+      </div>
+    </div>
+  </div>
+</div>

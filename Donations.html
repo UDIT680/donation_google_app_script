@@ -1,0 +1,38 @@
+<div class="card">
+  <div class="card-header">
+    Donation Entry
+  </div>
+  <div class="card-body">
+    <form id="donationForm" onsubmit="submitDonationForm(event)">
+      <div class="form-row">
+        <div class="form-group col-md-6">
+          <label for="searchDonorName">Search by Donor Name</label>
+          <input type="text" class="form-control" id="searchDonorName" placeholder="Enter name">
+        </div>
+        <div class="form-group col-md-6">
+          <label for="searchDonorId">Search by Donor ID</label>
+          <input type="text" class="form-control" id="searchDonorId" placeholder="Enter ID">
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="searchDonor()">Search</button>
+      <hr>
+
+      <h4>Donor Details</h4>
+      <div id="donorDetails" class="alert alert-secondary" role="alert" style="display: none;">
+        <!-- Donor details will be populated here -->
+      </div>
+
+      <div class="form-group">
+        <label for="donationAmount">Donation Amount</label>
+        <input type="number" class="form-control" id="donationAmount" placeholder="Enter amount" required disabled>
+      </div>
+
+      <div class="form-group">
+          <label for="collectorName">Collector Name</label>
+          <input type="text" class="form-control" id="collectorName" placeholder="Enter collector name" required>
+      </div>
+
+      <button type="submit" class="btn btn-success" disabled>Submit Donation</button>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,61 @@
+<div class="card">
+  <div class="card-header">
+    Donation Management
+  </div>
+  <div class="card-body">
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>Donation ID</th>
+          <th>Donor Name</th>
+          <th>Amount</th>
+          <th>Collector</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="donationsTableBody">
+        <!-- Donations list will be populated here by JavaScript -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Edit Donation Modal -->
+<div class="modal fade" id="donationModal" tabindex="-1" role="dialog" aria-labelledby="donationModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="donationModalLabel">Edit Donation</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="donationEditForm">
+          <input type="hidden" id="formDonationId">
+          <input type="hidden" id="formDonationDonorId">
+          <input type="hidden" id="formDonationDate">
+          <input type="hidden" id="formDonationRecordedBy">
+
+          <div class="form-group">
+            <label>Donor</label>
+            <p class="form-control-static" id="modalDonorName"></p>
+          </div>
+          <div class="form-group">
+            <label for="modalDonationAmount">Donation Amount</label>
+            <input type="number" class="form-control" id="modalDonationAmount" required>
+          </div>
+          <div class="form-group">
+            <label for="modalCollectorName">Collector Name</label>
+            <input type="text" class="form-control" id="modalCollectorName" required>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary" onclick="saveDonation()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>

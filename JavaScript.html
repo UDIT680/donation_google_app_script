@@ -1,0 +1,379 @@
+<script>
+  /**
+   * Loads the initial page content when the document is ready.
+   */
+  $(document).ready(function() {
+    loadPage('Donations');
+  });
+
+  /**
+   * Dynamically loads a page's content into the main content area.
+   * @param {string} pageName The name of the page to load (e.g., 'Donations', 'Donors').
+   * @param {HTMLElement} element The nav link element that was clicked.
+   */
+  function loadPage(pageName, element) {
+    // Handle active nav link
+    $('.navbar-nav .nav-link').removeClass('active');
+    if (element) {
+        $(element).addClass('active');
+    } else {
+        // Default to first nav item if element is not provided (initial load)
+        $('.navbar-nav .nav-link').first().addClass('active');
+    }
+
+
+    showLoader();
+    google.script.run
+      .withSuccessHandler(function(html) {
+        $('#main-content').html(html);
+        // After loading the page, we might need to initialize some data
+        if (pageName === 'Donors') {
+          loadDonorsTable();
+        } else if (pageName === 'DonationManagement') {
+          loadDonationsTable();
+        }
+        hideLoader();
+      })
+      .withFailureHandler(function(error) {
+        console.error('Error loading page: ' + error.message);
+        alert('Error loading page: ' + error.message);
+        hideLoader();
+      })
+      .include(pageName);
+  }
+
+  /**
+   * Displays the loading spinner.
+   */
+  function showLoader() {
+    // Check if loader element exists, if not, append it to body
+    if ($('.loader').length === 0) {
+      $('body').append('<div class="loader"></div>');
+    }
+    $('.loader').show();
+  }
+
+  /**
+   * Hides the loading spinner.
+   */
+  function hideLoader() {
+    $('.loader').hide();
+  }
+
+  // --- Donor Management ---
+
+  function loadDonorsTable() {
+    showLoader();
+    google.script.run
+      .withSuccessHandler(function(donors) {
+        let tableBody = $('#donorsTableBody');
+        tableBody.empty();
+        if (donors && donors.length > 0) {
+          donors.forEach(donor => {
+            let row = `<tr>
+              <td>${donor['Donor ID']}</td>
+              <td>${donor['Donor Name']}</td>
+              <td>${donor['District']}</td>
+              <td>${donor['Village/Town']}</td>
+              <td>${donor['Phone No']}</td>
+              <td>
+                <button class="btn btn-sm btn-info" onclick="editDonor('${donor['Donor ID']}')">Edit</button>
+                <button class="btn btn-sm btn-danger" onclick="confirmDeleteDonor('${donor['Donor ID']}')">Delete</button>
+              </td>
+            </tr>`;
+            tableBody.append(row);
+          });
+        } else {
+          tableBody.append('<tr><td colspan="6" class="text-center">No donors found.</td></tr>');
+        }
+        hideLoader();
+      })
+      .withFailureHandler(function(error) {
+        alert('Error loading donors: ' + error.message);
+        hideLoader();
+      })
+      .getDonors();
+  }
+
+  function openAddDonorModal() {
+    $('#donorForm')[0].reset();
+    $('#donorModalLabel').text('Add New Donor');
+    $('#formDonorId').val('');
+    $('#donorModal').modal('show');
+  }
+
+  function saveDonor() {
+    showLoader();
+    let donorData = {
+      'Donor ID': $('#formDonorId').val(),
+      'Donor Name': $('#donorName').val(),
+      'Area Code': $('#areaCode').val(),
+      'District': $('#district').val(),
+      'Village/Town': $('#villageTown').val(),
+      'Phone No': $('#phoneNo').val(),
+      'WhatsApp No': $('#whatsappNo').val(),
+      'Email': $('#email').val()
+    };
+
+    let operation = donorData['Donor ID'] ? 'updateDonor' : 'addDonor';
+
+    google.script.run
+      .withSuccessHandler(function(response) {
+        hideLoader();
+        if (response.status === 'success') {
+          alert(response.message);
+          $('#donorModal').modal('hide');
+          loadDonorsTable(); // Refresh the table
+        } else {
+          alert('Error: ' + response.message);
+        }
+      })
+      .withFailureHandler(function(error) {
+        hideLoader();
+        alert('Failed to save donor: ' + error.message);
+      })
+      [operation](donorData);
+  }
+
+  function editDonor(donorId) {
+    showLoader();
+    google.script.run
+      .withSuccessHandler(function(donors) {
+        if (donors && donors.length > 0) {
+          const donor = donors[0];
+          $('#formDonorId').val(donor['Donor ID']);
+          $('#donorName').val(donor['Donor Name']);
+          $('#areaCode').val(donor['Area Code']);
+          $('#district').val(donor['District']);
+          $('#villageTown').val(donor['Village/Town']);
+          $('#phoneNo').val(donor['Phone No']);
+          $('#whatsappNo').val(donor['WhatsApp No']);
+          $('#email').val(donor['Email']);
+
+          $('#donorModalLabel').text('Edit Donor');
+          $('#donorModal').modal('show');
+        } else {
+          alert('Donor not found.');
+        }
+        hideLoader();
+      })
+      .withFailureHandler(function(error) {
+        hideLoader();
+        alert('Error fetching donor details: ' + error.message);
+      })
+      .searchDonors(donorId, null);
+  }
+
+  function confirmDeleteDonor(donorId) {
+    if (confirm('Are you sure you want to delete this donor? This action cannot be undone.')) {
+      showLoader();
+      google.script.run
+        .withSuccessHandler(function(response) {
+          hideLoader();
+          if (response.status === 'success') {
+            alert(response.message);
+            loadDonorsTable(); // Refresh the table
+          } else {
+            alert('Error: ' + response.message);
+          }
+        })
+        .withFailureHandler(function(error) {
+          hideLoader();
+          alert('Failed to delete donor: ' + error.message);
+        })
+        .deleteDonor(donorId);
+    }
+  }
+
+  // --- Donation Entry ---
+
+  function searchDonor() {
+    showLoader();
+    const donorName = $('#searchDonorName').val();
+    const donorId = $('#searchDonorId').val();
+
+    google.script.run
+      .withSuccessHandler(function(donors) {
+        hideLoader();
+        const detailsDiv = $('#donorDetails');
+        detailsDiv.hide().empty();
+
+        if (donors && donors.length === 1) {
+          selectDonor(donors[0]);
+        } else if (donors && donors.length > 1) {
+          let selectionHtml = '<h5>Multiple donors found. Please select one:</h5>';
+          donors.forEach(donor => {
+            selectionHtml += `<a href="#" class="list-group-item list-group-item-action" onclick='selectDonor(${JSON.stringify(donor)})'>
+              <strong>ID:</strong> ${donor['Donor ID']}, <strong>Name:</strong> ${donor['Donor Name']}, <strong>District:</strong> ${donor['District']}
+            </a>`;
+          });
+          detailsDiv.html(`<div class="list-group">${selectionHtml}</div>`).show();
+        } else {
+          detailsDiv.html('<strong>No donor found.</strong>').show();
+        }
+      })
+      .withFailureHandler(function(error) {
+        hideLoader();
+        alert('Error searching for donor: ' + error.message);
+      })
+      .searchDonors(donorId, donorName);
+  }
+
+  function selectDonor(donor) {
+    const detailsDiv = $('#donorDetails');
+    const displayHtml = `
+      <strong>ID:</strong> <span id="selectedDonorId">${donor['Donor ID']}</span><br>
+      <strong>Name:</strong> ${donor['Donor Name']}<br>
+      <strong>District:</strong> ${donor['District']}<br>
+      <strong>Village/Town:</strong> ${donor['Village/Town']}
+    `;
+    detailsDiv.html(displayHtml).show();
+
+    // Enable donation form fields
+    $('#donationAmount').prop('disabled', false);
+    $('#donationForm button[type="submit"]').prop('disabled', false);
+  }
+
+  function submitDonationForm(event) {
+      event.preventDefault();
+      showLoader();
+
+      const donationData = {
+        donorId: $('#selectedDonorId').text(),
+        amount: $('#donationAmount').val(),
+        collectorName: $('#collectorName').val()
+      };
+
+      if (!donationData.donorId || !donationData.amount) {
+          alert('Please select a donor and enter a donation amount.');
+          hideLoader();
+          return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(response) {
+            hideLoader();
+            if (response.status === 'success') {
+                alert(response.message);
+                // Reset form
+                $('#donationForm')[0].reset();
+                $('#donorDetails').hide().empty();
+                $('#donationAmount').prop('disabled', true);
+                $('#donationForm button[type="submit"]').prop('disabled', true);
+            } else {
+                alert('Error: ' + response.message);
+            }
+        })
+        .withFailureHandler(function(error) {
+            hideLoader();
+            alert('Failed to submit donation: ' + error.message);
+        })
+        .addDonation(donationData);
+  }
+
+
+  // --- Donation Management (CRUD) ---
+
+  function loadDonationsTable() {
+    showLoader();
+    google.script.run
+      .withSuccessHandler(function(donations) {
+        let tableBody = $('#donationsTableBody');
+        tableBody.empty();
+        if (donations && donations.length > 0) {
+          donations.forEach(donation => {
+            // Format date for better readability
+            let donationDate = new Date(donation['Donation Date']).toLocaleDateString();
+            // Pass the entire donation object as a JSON string
+            let donationString = JSON.stringify(donation).replace(/"/g, '&quot;');
+
+            let row = `<tr>
+              <td>${donation['Donation ID']}</td>
+              <td>${donation['Donor Name']}</td>
+              <td>${donation['Donation Amount']}</td>
+              <td>${donation['Collector Name']}</td>
+              <td>${donationDate}</td>
+              <td>
+                <button class="btn btn-sm btn-info" onclick="editDonation(${donationString})">Edit</button>
+                <button class="btn btn-sm btn-danger" onclick="confirmDeleteDonation('${donation['Donation ID']}')">Delete</button>
+              </td>
+            </tr>`;
+            tableBody.append(row);
+          });
+        } else {
+          tableBody.append('<tr><td colspan="6" class="text-center">No donations found.</td></tr>');
+        }
+        hideLoader();
+      })
+      .withFailureHandler(function(error) {
+        alert('Error loading donations: ' + error.message);
+        hideLoader();
+      })
+      .getDonations();
+  }
+
+  function editDonation(donation) {
+    // Populate the modal with donation data
+    $('#formDonationId').val(donation['Donation ID']);
+    $('#formDonationDonorId').val(donation['Donor ID']);
+    $('#formDonationDate').val(donation['Donation Date']);
+    $('#formDonationRecordedBy').val(donation['Recorded By']);
+    $('#modalDonorName').text(donation['Donor Name']);
+    $('#modalDonationAmount').val(donation['Donation Amount']);
+    $('#modalCollectorName').val(donation['Collector Name']);
+
+    // Show the modal
+    $('#donationModal').modal('show');
+  }
+
+  function saveDonation() {
+    showLoader();
+    let updatedDonation = {
+      'Donation ID': $('#formDonationId').val(),
+      'Donor ID': $('#formDonationDonorId').val(),
+      'Donation Amount': $('#modalDonationAmount').val(),
+      'Collector Name': $('#modalCollectorName').val(),
+      'Donation Date': $('#formDonationDate').val(),
+      'Recorded By': $('#formDonationRecordedBy').val()
+    };
+
+    google.script.run
+      .withSuccessHandler(function(response) {
+        hideLoader();
+        if (response.status === 'success') {
+          alert(response.message);
+          $('#donationModal').modal('hide');
+          loadDonationsTable(); // Refresh the table
+        } else {
+          alert('Error: ' + response.message);
+        }
+      })
+      .withFailureHandler(function(error) {
+        hideLoader();
+        alert('Failed to save donation: ' + error.message);
+      })
+      .updateDonation(updatedDonation);
+  }
+
+  function confirmDeleteDonation(donationId) {
+    if (confirm('Are you sure you want to delete this donation record? This action cannot be undone.')) {
+      showLoader();
+      google.script.run
+        .withSuccessHandler(function(response) {
+          hideLoader();
+          if (response.status === 'success') {
+            alert(response.message);
+            loadDonationsTable(); // Refresh the table
+          } else {
+            alert('Error: ' + response.message);
+          }
+        })
+        .withFailureHandler(function(error) {
+          hideLoader();
+          alert('Failed to delete donation: ' + error.message);
+        })
+        .deleteDonation(donationId);
+    }
+  }
+
+</script>
